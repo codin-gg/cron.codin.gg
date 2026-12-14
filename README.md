@@ -216,7 +216,8 @@ Matches `GUIDELINES.md` §5 without aliases:
 ├── .github/
 │   ├── PULL_REQUEST_TEMPLATE.md   # Frictionless 3-box checklist (App installed + workflow_dispatch + npm test)
 │   └── workflows/
-│       └── deploy.yml             # PR verify gate + workflow_dispatch tick/audit + conditional Pages deploy
+│       ├── deploy.yml             # PR verify gate + workflow_dispatch tick/audit + conditional Pages deploy
+│       └── worker.yml             # GitOps Cloudflare Worker metronome deploy via org secrets
 ├── public/
 │   ├── CNAME                      # cron.codin.gg
 │   ├── app.js                     # Pure ES module browser UI (search, filter pills, drawer, zero innerHTML)
@@ -236,7 +237,7 @@ Matches `GUIDELINES.md` §5 without aliases:
 │   ├── scheduler.js               # Window evaluation, idempotency lock, & no-stampede slot selector
 │   ├── state.js                   # Live HTTPS Pages state.json self-hydration (cold-start + fail-closed)
 │   ├── validate.js                # Strict manifest & identifier validator (`npm run verify` entry point)
-│   ├── worker.js                  # ~20-line zero-dep Cloudflare Worker metronome pinging cron.codin.gg
+│   ├── worker.js                  # Zero-dep Cloudflare Worker metronome (WebCrypto GitHub App RS256 + PAT fallback)
 │   └── yaml-directive.js          # Raw workflow YAML `# cron: "..."` extractor with ETag support
 ├── targets/                       # Git-governed JSON manifests (community PR allowlist)
 ├── test/                          # Offline deterministic *.test.js suite (>= 95% line & function coverage)

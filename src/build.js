@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto'
-import { appendFile, copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { auditAllSchedules, percentile, runBoundedPool } from './audit.js'
@@ -197,13 +197,36 @@ async function writeJson (filePath, value) {
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
 }
 
+const SAFE_CNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
+
+async function resolveDefaultSiteUrl (publicDir) {
+  try {
+    const rawCname = (await readFile(path.join(publicDir, 'CNAME'), 'utf8')).trim().toLowerCase()
+    if (
+      rawCname &&
+      SAFE_CNAME_RE.test(rawCname) &&
+      !rawCname.endsWith('.localhost') &&
+      !rawCname.endsWith('.local') &&
+      !rawCname.endsWith('.internal') &&
+      !/^\d+$/.test(rawCname.split('.').at(-1))
+    ) {
+      return `https://${rawCname}`
+    }
+  } catch {
+    // Fall back to DEFAULT_SITE_URL when CNAME is absent
+  }
+  return DEFAULT_SITE_URL
+}
+
 export async function runBuild (options = {}) {
   const env = options.env ?? process.env
   const rootDir = options.rootDir ?? path.resolve(import.meta.dirname, '..')
   const targetsDir = options.targetsDir ?? path.join(rootDir, 'targets')
   const publicDir = options.publicDir ?? path.join(rootDir, 'public')
   const distDir = options.distDir ?? path.join(rootDir, 'dist')
-  const siteUrl = (options.siteUrl ?? env.SITE_URL ?? DEFAULT_SITE_URL).replace(/\/+$/, '')
+  const cnameSiteUrl = await resolveDefaultSiteUrl(publicDir)
+  const siteUrl = (options.siteUrl ?? env.SITE_URL ?? cnameSiteUrl).replace(/\/+$/, '')
+  const siteOrigin = new URL(siteUrl).origin
   const nowInstant = toInstant(options.nowInstant ?? Temporal.Now.instant())
   const nowIso = nowInstant.toString()
 
@@ -233,12 +256,12 @@ export async function runBuild (options = {}) {
   // 3. Hydrate previous state from live HTTPS GitHub Pages
   const hydrated = await hydrateLiveState({
     env,
-    stateUrl: options.stateUrl,
+    stateUrl: options.stateUrl ?? env.LIVE_STATE_URL ?? `${siteUrl}/api/v1/state.json`,
     allowColdStart: options.allowColdStart,
     fetchImpl,
     sleepFn,
     nowInstant,
-    extraAllowedOrigins: options.extraAllowedOrigins
+    extraAllowedOrigins: [siteOrigin, ...(options.extraAllowedOrigins ?? [])]
   })
   const previousState = hydrated.state
 
