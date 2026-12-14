@@ -1,0 +1,16 @@
+{
+  "name": "cron-codin-gg-metronome",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
+  "vars": {
+    "GH_OWNER": "codin-gg",
+    "GH_REPO": "cron.codin.gg",
+    "GH_WORKFLOW": "deploy.yml",
+    "GH_REF": "main"
+  }
+}
