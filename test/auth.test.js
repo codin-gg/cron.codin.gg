@@ -67,7 +67,7 @@ test('createAuthProvider supports PAT fallback, none mode, and rejects partial A
     /must be provided together/
   )
 
-  const patAuth = createAuthProvider({ env: { GH_DISPATCH_TOKEN: 'ghp_solo_fork_token' } })
+  const patAuth = createAuthProvider({ env: { GH_PAT: 'ghp_solo_fork_token' } })
   assert.equal(patAuth.mode, 'pat')
   const patRes = await patAuth.getTokenForRepo({ owner: 'alice', repo: 'demo' })
   assert.deepEqual(patRes, {

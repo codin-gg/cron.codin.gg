@@ -90,12 +90,12 @@ test('triggerBrainDispatch supports zero-expiry WebCrypto GitHub App RS256 auth 
   )
 })
 
-test('triggerBrainDispatch supports CRON_PING_TOKEN fallback and logs non-204 failures', async () => {
-  await assert.rejects(() => triggerBrainDispatch({}), /Missing GH_APP_ID\/GH_APP_PRIVATE_KEY or CRON_PING_TOKEN/)
+test('triggerBrainDispatch supports GH_PAT fallback and logs non-204 failures', async () => {
+  await assert.rejects(() => triggerBrainDispatch({}), /Missing GH_APP_ID\/GH_APP_PRIVATE_KEY or GH_PAT/)
 
   let seen = null
   const res204 = await triggerBrainDispatch(
-    { CRON_PING_TOKEN: 'ghp_ping_secret' },
+    { GH_PAT: 'ghp_ping_secret' },
     async (url, init) => {
       seen = { url, init }
       return { status: 204, async text () { return '' } }
@@ -114,7 +114,7 @@ test('triggerBrainDispatch supports CRON_PING_TOKEN fallback and logs non-204 fa
   try {
     const res403 = await triggerBrainDispatch(
       {
-        CRON_PING_TOKEN: 'ghp_expired',
+        GH_PAT: 'ghp_expired',
         GH_OWNER: 'alice',
         GH_REPO: 'cron-fork',
         GH_WORKFLOW: 'tick.yml',
@@ -137,7 +137,7 @@ test('worker.scheduled wires ctx.waitUntil cleanly', async () => {
   try {
     const out = await worker.scheduled(
       {},
-      { CRON_PING_TOKEN: 'ghp_ok' },
+      { GH_PAT: 'ghp_ok' },
       { waitUntil (p) { waited = p instanceof Promise } }
     )
     assert.equal(waited, true)

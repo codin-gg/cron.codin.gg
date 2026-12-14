@@ -29,7 +29,7 @@ jobs:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           APP_ID: ${{ secrets.GH_APP_ID }}
           APP_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
-          PING_TOKEN: ${{ secrets.CRON_PING_TOKEN || secrets.GH_DISPATCH_TOKEN }}
+          FORK_PAT: ${{ secrets.GH_PAT }}
         run: |
           if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
@@ -39,20 +39,20 @@ jobs:
           echo "enabled=true" >> "$GITHUB_OUTPUT"
           if [ -n "$APP_ID" ] && [ -n "$APP_KEY" ]; then
             echo "auth_mode=app" >> "$GITHUB_OUTPUT"
-          elif [ -n "$PING_TOKEN" ]; then
+          elif [ -n "$FORK_PAT" ]; then
             echo "auth_mode=pat" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::Configure either GH_APP_ID + GH_APP_PRIVATE_KEY (recommended) or CRON_PING_TOKEN / GH_DISPATCH_TOKEN so the Worker can trigger deploy.yml."
+            echo "::error::Configure either GH_APP_ID + GH_APP_PRIVATE_KEY (recommended) or GH_PAT (fork mode) so the Worker can trigger deploy.yml."
             exit 1
           fi
 
       - name: Checkout repository
         if: steps.cf.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js v26
         if: steps.cf.outputs.enabled == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '26'
           cache: 'npm'
@@ -66,7 +66,7 @@ jobs:
 
       - name: Deploy Worker with GitHub App RS256 secrets
         if: steps.cf.outputs.enabled == 'true' && steps.cf.outputs.auth_mode == 'app'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -78,14 +78,14 @@ jobs:
           GH_APP_ID: ${{ secrets.GH_APP_ID }}
           GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
 
-      - name: Deploy Worker with PAT fallback secret (fork mode)
+      - name: Deploy Worker with GH_PAT fallback secret (fork mode)
         if: steps.cf.outputs.enabled == 'true' && steps.cf.outputs.auth_mode == 'pat'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --var "GH_OWNER:${{ github.repository_owner }}" --var "GH_REPO:${{ github.event.repository.name }}"
           secrets: |
-            CRON_PING_TOKEN
+            GH_PAT
         env:
-          CRON_PING_TOKEN: ${{ secrets.CRON_PING_TOKEN || secrets.GH_DISPATCH_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}

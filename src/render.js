@@ -259,7 +259,7 @@ export function renderDashboardHtml ({
           <div class="step-card">
             <div class="step-kicker">Step 3 · Git Allowlist</div>
             <h3>Open a Pull Request</h3>
-            <p>Add <code>targets/&lt;owner&gt;-&lt;repo&gt;.json</code> (minimum 5-minute interval) or fork with a 1-secret <code>GH_DISPATCH_TOKEN</code> PAT.</p>
+            <p>Add <code>targets/&lt;owner&gt;-&lt;repo&gt;.json</code> (minimum 5-minute interval) or fork with a 1-secret <code>GH_PAT</code>.</p>
             <a class="action-btn" href="./api/v1/schedules.json">View Active Manifests</a>
           </div>
         </div>

@@ -28,9 +28,9 @@ You cannot use GitHub's broken `on: schedule` to run a scheduler that fixes GitH
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ 1. DUMB METRONOME (`src/worker.js` on Cloudflare Cron — "*/5 * * * *")  │
-│    - ~20-line zero-dep Worker deployed once and never touched again     │
-│    - Holds a single hyper-scoped token (`CRON_PING_TOKEN`) restricted   │
-│      ONLY to `codin-gg/cron.codin.gg` (`Actions: Read and write`)       │
+│    - Zero-dep Worker deployed via `.github/workflows/worker.yml`        │
+│    - Mints a 1-repo `cron.codin.gg` installation token via WebCrypto    │
+│      RS256 (`GH_APP_ID` + `GH_APP_PRIVATE_KEY`, or `GH_PAT` on forks)   │
 │    - Fires `POST .../codin-gg/cron.codin.gg/actions/workflows/          │
 │      deploy.yml/dispatches` (or replaceable by any VPS/systemd crontab) │
 └───────────────────────────────────┬─────────────────────────────────────┘
@@ -48,7 +48,7 @@ You cannot use GitHub's broken `on: schedule` to run a scheduler that fixes GitH
 │      never stampede-backfills historical missed windows after outages)  │
 │    - Mints ephemeral 1h per-repo installation tokens via `node:crypto`  │
 │      RS256 JWT for the `cron.codin.gg` GitHub App (or uses              │
-│      `GH_DISPATCH_TOKEN` PAT in 1-secret solo fork mode)                │
+│      `GH_PAT` in 1-secret solo fork mode)                               │
 │    - Fans out `POST .../dispatches` & classifies HTTP 204/422/403/404   │
 │    - Audits upstream delivery/lateness & publishes static Pages `dist/` │
 └───────────────────────────────────┬─────────────────────────────────────┘
@@ -115,8 +115,8 @@ Community maintainers **never** share Personal Access Tokens or secrets:
 Want private-repository support, 1-minute cadences, or 100% self-hosted control without installing our GitHub App?
 
 1. Fork `codin-gg/cron.codin.gg`, replace `targets/*.json`, and update `public/CNAME`.
-2. Add a single fine-grained GitHub PAT secret named **`GH_DISPATCH_TOKEN`** (`Actions: Read and write` across your own repositories) — *or* configure your own `GH_APP_ID` + `GH_APP_PRIVATE_KEY`.
-3. Point a free 15-line Cloudflare Worker (`src/worker.js`) or any `crontab` / `systemd` timer at your fork's `deploy.yml`. `src/auth.js` auto-detects `GH_DISPATCH_TOKEN` vs `GH_APP_ID` seamlessly.
+2. Add a single fine-grained GitHub PAT secret named **`GH_PAT`** (`Actions: Read and write` across your own repositories) — *or* configure your own `GH_APP_ID` + `GH_APP_PRIVATE_KEY`.
+3. Add `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` so `.github/workflows/worker.yml` deploys your Cloudflare Worker metronome automatically (or point any `crontab` / `systemd` timer at your fork's `deploy.yml`). `src/auth.js` and `src/worker.js` auto-detect `GH_APP_ID` vs `GH_PAT` seamlessly.
 
 ## 4. Critical Engineering Constraints & Edge Cases (Mandatory Agent Spec)
 
@@ -126,7 +126,7 @@ Autonomous agents implementing this repository MUST satisfy every technical inva
    * Because dispatch execution runs inside Node.js v26 (`deploy.yml` / `src/cli.js`), sign GitHub App RS256 JWTs (`alg: 'RS256'`, `iat: nowEpochSec - 60`, `exp: nowEpochSec + 540`, `iss: appId`) directly with `node:crypto` (`createSign('RSA-SHA256')` / `crypto.sign`), which natively accepts both PKCS#1 (`-----BEGIN RSA PRIVATE KEY-----`, GitHub's default `.pem` download) and PKCS#8 (`-----BEGIN PRIVATE KEY-----`) without third-party dependencies.
    * Resolve installations via `GET https://api.github.com/repos/{owner}/{repo}/installation` and cache `installation_id` per `owner` in memory during a run (so all `codin-gg/*` repos share a single token exchange!).
    * Mint scoped installation tokens via `POST https://api.github.com/app/installations/{installation_id}/access_tokens` passing `{"repositories":[repo],"permissions":{"actions":"write"}}` so every token is restricted to the minimum target repo and single permission.
-   * Fallback rule: if `GH_APP_ID` / `GH_APP_PRIVATE_KEY` are absent and `GH_DISPATCH_TOKEN` is set, authenticate with `Bearer ${GH_DISPATCH_TOKEN}`.
+   * Fallback rule: if `GH_APP_ID` / `GH_APP_PRIVATE_KEY` are absent and `GH_PAT` is set, authenticate with `Bearer ${GH_PAT}`.
 
 2. **Explicit Dispatch HTTP Status Classification (`src/dispatch.js`):**
    * `fetch()` does **not** reject on HTTP `4xx`/`5xx` — never wrap `fetch()` in `Promise.allSettled()` without inspecting `res.status`!
@@ -278,9 +278,9 @@ Read `AGENTS.md`, `GUIDELINES.md`, and `BRAND.md` completely before writing code
 
 ### Milestone 2 — `node:crypto` GitHub App / PAT Auth, Dispatcher & Slot Scheduler
 
-1. Implement `src/auth.js` (`node:crypto` RS256 JWT minting supporting both PKCS#1 and PKCS#8 PEM keys, per-owner installation ID lookup & caching, single-repo `actions: write` installation token scoping, and `GH_DISPATCH_TOKEN` PAT fallback).
+1. Implement `src/auth.js` (`node:crypto` RS256 JWT minting supporting both PKCS#1 and PKCS#8 PEM keys, per-owner installation ID lookup & caching, single-repo `actions: write` installation token scoping, and `GH_PAT` fallback).
 2. Implement `src/dispatch.js` (`POST .../dispatches` client with explicit `204`/`401`/`403`/`404`/`422`/`429`/`5xx` classification and single transient retry) and `src/scheduler.js` (window matching, `lastDispatchedSlotIso` idempotency guard, zero historical stampede backfill).
-3. Implement `src/worker.js` + `wrangler.json` (the minimal zero-dep Cloudflare Worker metronome pinging `codin-gg/cron.codin.gg`'s `deploy.yml` with `CRON_PING_TOKEN` and logging any non-`204` status).
+3. Implement `src/worker.js` + `wrangler.json` (the minimal zero-dep Cloudflare Worker metronome pinging `codin-gg/cron.codin.gg`'s `deploy.yml` with WebCrypto GitHub App RS256 auth or `GH_PAT` fallback and logging any non-`204` status).
 4. Write exhaustive offline tests (`test/auth.test.js` generating ephemeral RSA keys via `node:crypto.generateKeyPairSync`, `test/dispatch.test.js`, `test/scheduler.test.js`, `test/worker.test.js`). Commit atomically via `codin-git`.
 
 ### Milestone 3 — Stateless Pages Self-Hydration, Runs Lateness Auditor, Badges & Feeds
@@ -300,7 +300,7 @@ Read `AGENTS.md`, `GUIDELINES.md`, and `BRAND.md` completely before writing code
    * Permissions: `contents: read`, `pages: write`, `id-token: write`.
    * Concurrency: `group: pages`, `cancel-in-progress: false`.
    * PR runs execute `npm ci`, `npm run lint`, `npm test`, and `npm run verify` (with `ENABLE_DISPATCH=0`, zero secrets exposed to PR forks).
-   * `main` / `workflow_dispatch` runs execute `src/build.js` with `GH_APP_ID` + `GH_APP_PRIVATE_KEY` (or `GH_DISPATCH_TOKEN`) and conditionally deploy `dist/` via `actions/upload-pages-artifact` + `actions/deploy-pages` when `should_deploy == 'true'`.
+   * `main` / `workflow_dispatch` runs execute `src/build.js` with `GH_APP_ID` + `GH_APP_PRIVATE_KEY` (or `GH_PAT`) and conditionally deploy `dist/` via `actions/upload-pages-artifact` + `actions/deploy-pages` when `should_deploy == 'true'`.
 5. Add `.github/PULL_REQUEST_TEMPLATE.md` and `test/build.test.js` + `test/render.test.js`. Verify `npm run lint && npm test && ALLOW_COLD_START=1 npm run build` passes cleanly at `>= 95%` coverage, commit via `codin-git`, output the ready-to-copy `targets/cron.codin.gg.json` manifest for `status.codin.gg`, and report the branch ready to push.
 
 ## License
