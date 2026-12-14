@@ -3,13 +3,12 @@
   "owner": "codin-gg",
   "repo": "status.codin.gg",
   "branch": "main",
-  "description": "15-minute TCP, TLS, STUN, DNS, and HTTPS ecosystem probes",
+  "description": "Multi-protocol uptime monitor (HTTPS, TLS, TCP, WebSocket, DNS, STUN) and Atom incident syndicator",
   "workflows": [
     {
-      "workflow": "cron.yml",
-      "cron": "*/15 * * * *",
-      "syncFromYamlComment": true,
-      "inputs": {}
+      "workflow": "cd.yml",
+      "cron": "*/10 * * * *",
+      "syncFromYamlComment": true
     }
   ],
   "active": true
