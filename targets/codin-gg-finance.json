@@ -1,0 +1,16 @@
+{
+  "id": "codin-gg-finance",
+  "owner": "codin-gg",
+  "repo": "finance.codin.gg",
+  "branch": "main",
+  "description": "Self-hydrating market data and interval telemetry pipeline",
+  "workflows": [
+    {
+      "workflow": "deploy.yml",
+      "cron": "0 * * * *",
+      "syncFromYamlComment": true,
+      "inputs": {}
+    }
+  ],
+  "active": true
+}

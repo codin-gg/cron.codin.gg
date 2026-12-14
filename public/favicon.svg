@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="hood-clip">
+      <path d="M 256 7.5 C 182 7.5 104 126 87.5 218 C 102 182 175 161.5 256 161.5 C 337 161.5 410 182 424.5 218 C 408 126 330 7.5 256 7.5 Z" />
+    </clipPath>
+    <clipPath id="face-clip">
+      <circle cx="256" cy="188.6" r="102.9" />
+    </clipPath>
+    <clipPath id="screen-clip">
+      <path d="M 111.5 313.5 H 400.5 A 14 14 0 0 1 414.5 327.5 V 479 H 97.5 V 327.5 A 14 14 0 0 1 111.5 313.5 Z" />
+    </clipPath>
+    <clipPath id="base-clip">
+      <path d="M 88.75 479 H 423.25 A 12.75 12.75 0 0 1 436 491.75 V 504.5 H 76 V 491.75 A 12.75 12.75 0 0 1 88.75 479 Z" />
+    </clipPath>
+  </defs>
+
+  
+  <g id="shoulders">
+    <path d="M 97.5 342.5 C 58 378 35 432 28.5 496.5 A 8 8 0 0 0 36.5 504.5 H 105 V 342.5 Z" fill="#1e608b" />
+    <path d="M 414.5 342.5 C 454 378 477 432 483.5 496.5 A 8 8 0 0 1 475.5 504.5 H 407 V 342.5 Z" fill="#135370" />
+    
+    <path d="M 97.5 342.5 C 77.8 360.3 62.1 382.6 50.6 408.6" fill="none" stroke="#000000" stroke-width="15" stroke-linecap="round" />
+    <path d="M 37.8 445 C 33.4 461.2 30.3 478.4 28.5 496.5 A 8 8 0 0 0 36.5 504.5 H 475.5 A 8 8 0 0 0 483.5 496.5 C 477 432 454 378 414.5 342.5" fill="none" stroke="#000000" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  
+  <g id="hood-interior">
+    <path d="M 87.5 218 C 88 242 114 280 146.5 313.5 H 365.5 C 398 280 424 242 424.5 218 C 410 182 337 161.5 256 161.5 C 175 161.5 102 182 87.5 218 Z" fill="#135370" />
+    <path d="M 87.5 218 C 88 242 114 280 146.5 313.5 M 424.5 218 C 424 242 398 280 365.5 313.5" fill="none" stroke="#000000" stroke-width="15" stroke-linecap="round" />
+  </g>
+
+  
+  <g id="head">
+    
+    <path d="M 218 282 L 214 313.5 H 298 L 294 282 Z" fill="#ffdfb8" stroke="#000000" stroke-width="15" stroke-linejoin="round" />
+    
+    <rect x="125.5" y="180.5" width="32" height="36" rx="16" fill="#f4c892" stroke="#000000" stroke-width="15" />
+    <rect x="354.5" y="180.5" width="32" height="36" rx="16" fill="#f4c892" stroke="#000000" stroke-width="15" />
+    
+    <g clip-path="url(#face-clip)">
+      <circle cx="256" cy="188.6" r="102.9" fill="#ffdfb8" />
+      <path d="M 314 152 C 316 222 290 274 218 285 H 368 V 152 Z" fill="#f4cfa6" />
+    </g>
+    <circle cx="256" cy="188.6" r="102.9" fill="none" stroke="#000000" stroke-width="15" />
+
+    
+    <line x1="153.5" y1="193" x2="180.5" y2="193" stroke="#000000" stroke-width="15" stroke-linecap="round" />
+    <line x1="331.5" y1="193" x2="358.5" y2="193" stroke="#000000" stroke-width="15" stroke-linecap="round" />
+    <line x1="242.5" y1="193" x2="269.5" y2="193" stroke="#000000" stroke-width="15" stroke-linecap="round" />
+    <rect x="180.5" y="179" width="62" height="37.5" rx="10.5" fill="#4d4d4d" stroke="#000000" stroke-width="15" stroke-linejoin="round" />
+    <rect x="269.5" y="179" width="62" height="37.5" rx="10.5" fill="#4d4d4d" stroke="#000000" stroke-width="15" stroke-linejoin="round" />
+  </g>
+
+  
+  <g id="hood-top">
+    <g clip-path="url(#hood-clip)">
+      <rect x="80" y="0" width="352" height="225" fill="#1e608b" />
+      <path d="M 238 7.5 C 284 36 332 98 362 178 L 432 225 V 0 H 238 Z" fill="#135370" />
+    </g>
+    
+    <path d="M 381 106.9 C 402.3 142.2 418.1 182.1 424.5 218 C 410 182 337 161.5 256 161.5 C 175 161.5 102 182 87.5 218 C 104 126 182 7.5 256 7.5 C 291.5 7.5 328 34.8 358.1 73.4" fill="none" stroke="#000000" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  
+  <g id="laptop">
+    
+    <g clip-path="url(#screen-clip)">
+      <rect x="97.5" y="313.5" width="317" height="165.5" fill="#cfcfcf" />
+      <rect x="360.5" y="313.5" width="54" height="165.5" fill="#c2c4c6" />
+    </g>
+    <path d="M 111.5 313.5 H 400.5 A 14 14 0 0 1 414.5 327.5 V 479 H 97.5 V 327.5 A 14 14 0 0 1 111.5 313.5 Z" fill="none" stroke="#000000" stroke-width="15" stroke-linejoin="round" />
+
+    
+    <circle cx="256" cy="403" r="23.5" fill="#ffffff" stroke="#000000" stroke-width="15" />
+
+    
+    <g clip-path="url(#base-clip)">
+      <rect x="76" y="479" width="360" height="25.5" fill="#9c9da0" />
+      <rect x="381.5" y="479" width="54.5" height="25.5" fill="#8d8f93" />
+    </g>
+    <path d="M 88.75 479 H 423.25 A 12.75 12.75 0 0 1 436 491.75 V 504.5 H 76 V 491.75 A 12.75 12.75 0 0 1 88.75 479 Z" fill="none" stroke="#000000" stroke-width="15" stroke-linejoin="round" />
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+{
+  "name": "cron.codin.gg",
+  "version": "1.0.0",
+  "private": true,
+  "license": "0BSD",
+  "type": "module",
+  "description": "Stateless, Git-governed workflow_dispatch cron scheduler, public lateness telemetry registry, and forkable hub-and-spoke ticker for GitHub Actions.",
+  "homepage": "https://cron.codin.gg",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/codin-gg/cron.codin.gg.git"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-lines=95 --test-coverage-functions=95 test/*.test.js",
+    "verify": "node src/validate.js",
+    "build": "node src/build.js"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "neostandard": "^0.12.0"
+  }
+}

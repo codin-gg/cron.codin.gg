@@ -1,0 +1,16 @@
+{
+  "id": "codin-gg-status",
+  "owner": "codin-gg",
+  "repo": "status.codin.gg",
+  "branch": "main",
+  "description": "15-minute TCP, TLS, STUN, DNS, and HTTPS ecosystem probes",
+  "workflows": [
+    {
+      "workflow": "cron.yml",
+      "cron": "*/15 * * * *",
+      "syncFromYamlComment": true,
+      "inputs": {}
+    }
+  ],
+  "active": true
+}

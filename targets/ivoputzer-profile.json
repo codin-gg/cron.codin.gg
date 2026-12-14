@@ -1,0 +1,16 @@
+{
+  "id": "ivoputzer-profile",
+  "owner": "ivoputzer",
+  "repo": "ivoputzer",
+  "branch": "main",
+  "description": "Nightly self-computed profile badge telemetry",
+  "workflows": [
+    {
+      "workflow": "cron.yml",
+      "cron": "0 2 * * *",
+      "syncFromYamlComment": true,
+      "inputs": {}
+    }
+  ],
+  "active": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "codin-gg-drift",
+  "owner": "codin-gg",
+  "repo": "drift.codin.gg",
+  "branch": "main",
+  "description": "Vendor policy, pricing quota, and Terms-of-Service Myers O(ND) diff tracker",
+  "workflows": [
+    {
+      "workflow": "deploy.yml",
+      "cron": "0 */6 * * *",
+      "syncFromYamlComment": true,
+      "inputs": {}
+    }
+  ],
+  "active": true
+}
