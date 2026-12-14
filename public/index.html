@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>cron.codin.gg — Deterministic GitHub Actions Workflow Dispatch Scheduler</title>
+  <meta name="description" content="Stateless, Git-governed workflow_dispatch cron scheduler and public lateness telemetry registry for GitHub Actions. Zero database, Atom &amp; JSON feeds.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://cron.codin.gg/">
+  <meta property="og:site_name" content="codin.gg">
+  <meta property="og:title" content="cron.codin.gg — Deterministic GitHub Actions Workflow Dispatch Scheduler">
+  <meta property="og:description" content="Stateless, Git-governed workflow_dispatch cron scheduler and public lateness telemetry registry for GitHub Actions.">
+  <meta property="og:url" content="https://cron.codin.gg/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="cron.codin.gg — Deterministic GitHub Actions Workflow Dispatch Scheduler">
+  <meta name="twitter:description" content="Stateless, Git-governed workflow_dispatch cron scheduler and public lateness telemetry registry for GitHub Actions.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="status" href="https://status.codin.gg">
+  <link rel="alternate" type="application/atom+xml" title="cron.codin.gg — Atom Feed" href="https://cron.codin.gg/feed.xml">
+  <link rel="alternate" type="application/feed+json" title="cron.codin.gg — JSON Feed 1.1" href="https://cron.codin.gg/feed.json">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-grid">
+      <div class="brand-block">
+        <div class="eyebrow">
+          <img class="brand-logo" src="/favicon.svg" alt="codin.gg logo" width="20" height="20">
+          <a class="brand-mark" href="https://codin.gg">CODIN.GG</a>
+          <span class="sep">/</span>
+          <span class="mono">DETERMINISTIC WORKFLOW SCHEDULER</span>
+        </div>
+        <h1>cron.codin.gg</h1>
+        <p class="subtitle">Stateless, Git-governed <code>workflow_dispatch</code> ticker replacing GitHub's best-effort <code>on: schedule</code> queue with audited slot telemetry.</p>
+      </div>
+      <div class="meta-block">
+        <div class="header-links">
+          <a class="pill-link" href="./feed.xml">Atom /feed.xml</a>
+          <a class="pill-link" href="./feed.json">JSON Feed</a>
+          <a class="pill-link" href="./api/v1/state.json">API</a>
+          <a class="pill-link" href="https://github.com/codin-gg/cron.codin.gg" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    <p class="empty-state">Run <code>ALLOW_COLD_START=1 npm run build</code> to compile static telemetry into <code>dist/</code>.</p>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
