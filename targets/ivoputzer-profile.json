@@ -7,9 +7,8 @@
   "workflows": [
     {
       "workflow": "cron.yml",
-      "cron": "0 2 * * *",
-      "syncFromYamlComment": true,
-      "inputs": {}
+      "cron": "17 3 * * *",
+      "syncFromYamlComment": true
     }
   ],
   "active": true
