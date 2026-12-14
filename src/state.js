@@ -85,6 +85,7 @@ export async function detectUnbootstrappedPages ({
   githubRepository,
   githubToken,
   fetchImpl = globalThis.fetch,
+  nowInstant = Temporal.Now.instant(),
   timeoutMs = 10_000,
   userAgent = USER_AGENT
 }) {
@@ -114,17 +115,19 @@ export async function detectUnbootstrappedPages ({
     if (depRes.status === 200) {
       const deployments = await depRes.json()
       if (Array.isArray(deployments) && deployments.length === 0) {
-        return 'no_pages_deployments_yet'
+        return { reason: 'no_pages_deployments_yet', fallbackState: null }
       }
     }
   } catch {
     // Fall through to /pages check
   }
 
-  // 2. Check whether Pages is still unprovisioned or custom-domain TLS is pending Let's Encrypt issuance
+  // 2. Check whether Pages is unprovisioned, custom domain is not yet attached in repo Settings,
+  //    or custom-domain TLS is pending Let's Encrypt issuance
   const pagesUrl = assertAllowedOrigin(
     `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pages`
   )
+  let customDomainUnready = false
   try {
     const pagesRes = await fetchImpl(pagesUrl, {
       method: 'GET',
@@ -132,19 +135,48 @@ export async function detectUnbootstrappedPages ({
       signal: AbortSignal.timeout(timeoutMs)
     })
     if (pagesRes.status === 404) {
-      return 'pages_not_provisioned'
+      return { reason: 'pages_not_provisioned', fallbackState: null }
     }
     if (pagesRes.status === 200) {
       const info = await pagesRes.json()
-      if (info?.cname && info?.https_certificate?.state !== 'approved') {
-        return 'pages_tls_provisioning'
+      if (!info?.cname || info?.https_certificate?.state !== 'approved') {
+        customDomainUnready = true
       }
     }
   } catch {
     // Unable to verify unbootstrapped state; caller will fail closed
   }
 
-  return null
+  if (!customDomainUnready) {
+    return null
+  }
+
+  // While custom domain is unset in repo Settings or TLS is still provisioning,
+  // attempt to hydrate existing state from https://<owner>.github.io/<repo>/api/v1/state.json
+  // so no state is lost before falling back to an empty bootstrap state.
+  const ghIoOrigin = `https://${owner.toLowerCase()}.github.io`
+  const ghIoStateUrl = `${ghIoOrigin}/${encodeURIComponent(repo)}/api/v1/state.json?cb=${toInstant(nowInstant).epochMilliseconds}`
+  try {
+    assertAllowedOrigin(ghIoStateUrl, [ghIoOrigin])
+    const ghIoRes = await fetchImpl(ghIoStateUrl, {
+      method: 'GET',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        accept: 'application/json',
+        'cache-control': 'no-cache, no-store, max-age=0',
+        'user-agent': userAgent
+      }
+    })
+    if (ghIoRes.status === 200) {
+      const parsed = await ghIoRes.json()
+      return { reason: 'hydrated_github_io_fallback', fallbackState: parsed }
+    }
+  } catch {
+    // Fall back to empty cold start while custom-domain TLS finishes provisioning
+  }
+
+  return { reason: 'pages_tls_provisioning', fallbackState: null }
 }
 
 export async function hydrateLiveState (options = {}) {
@@ -234,17 +266,26 @@ export async function hydrateLiveState (options = {}) {
   // Only permits cold start if GitHub's API confirms 0 prior github-pages deployments
   // or a custom-domain certificate not yet in "approved" state. Once live, fails closed.
   if (hadNetworkFailure) {
-    const bootstrapReason = await detectUnbootstrappedPages({
+    const bootstrap = await detectUnbootstrappedPages({
       githubRepository: options.githubRepository ?? env.GITHUB_REPOSITORY,
       githubToken: options.githubToken ?? env.GITHUB_TOKEN,
       fetchImpl,
+      nowInstant,
       timeoutMs,
       userAgent
     })
-    if (bootstrapReason) {
+    if (bootstrap) {
+      if (bootstrap.fallbackState) {
+        return {
+          coldStart: false,
+          reason: bootstrap.reason,
+          warning: lastError?.message ?? null,
+          state: normalizeHydratedState(bootstrap.fallbackState, nowInstant)
+        }
+      }
       return {
         coldStart: true,
-        reason: bootstrapReason,
+        reason: bootstrap.reason,
         warning: lastError?.message ?? null,
         state: createEmptyState(nowInstant)
       }

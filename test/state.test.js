@@ -153,11 +153,47 @@ test('hydrateLiveState auto-detects first-deploy cold start and pending custom-d
           }
         }
       }
+      if (url.startsWith('https://codin-gg.github.io/')) {
+        return { status: 301 }
+      }
       throw new Error(`Unexpected URL: ${url}`)
     }
   })
   assert.equal(pendingTls.coldStart, true)
   assert.equal(pendingTls.reason, 'pages_tls_provisioning')
+
+  // Case B2: Custom domain not yet entered in repo Settings (cname: null), hydrates real state from github.io!
+  const sampleLiveState = createEmptyState(now)
+  sampleLiveState.etags.yaml.k1 = '"from-gh-io"'
+  const ghIoFallback = await hydrateLiveState({
+    nowInstant: now,
+    allowColdStart: false,
+    env: {
+      GITHUB_REPOSITORY: 'codin-gg/cron.codin.gg',
+      GITHUB_TOKEN: 'ghs_actions_tok'
+    },
+    sleepFn: async () => {},
+    fetchImpl: async url => {
+      if (url.startsWith('https://cron.codin.gg/')) {
+        const err = new TypeError('fetch failed')
+        err.cause = { code: 'ERR_TLS_CERT_ALTNAME_INVALID' }
+        throw err
+      }
+      if (url.includes('/deployments?environment=github-pages')) {
+        return { status: 200, async json () { return [{ id: 1 }] } }
+      }
+      if (url.endsWith('/repos/codin-gg/cron.codin.gg/pages')) {
+        return { status: 200, async json () { return { cname: null } } }
+      }
+      if (url.startsWith('https://codin-gg.github.io/cron.codin.gg/api/v1/state.json')) {
+        return { status: 200, async json () { return sampleLiveState } }
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    }
+  })
+  assert.equal(ghIoFallback.coldStart, false)
+  assert.equal(ghIoFallback.reason, 'hydrated_github_io_fallback')
+  assert.equal(ghIoFallback.state.etags.yaml.k1, '"from-gh-io"')
 
   // Case C: Pages not enabled yet (404 on /pages) -> cold start
   const pages404 = await detectUnbootstrappedPages({
@@ -168,7 +204,7 @@ test('hydrateLiveState auto-detects first-deploy cold start and pending custom-d
         : { status: 404 }
     )
   })
-  assert.equal(pages404, 'pages_not_provisioned')
+  assert.equal(pages404?.reason, 'pages_not_provisioned')
 
   // Case D: Site IS already deployed AND TLS cert IS approved -> MUST fail closed on network outage!
   await assert.rejects(

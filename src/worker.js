@@ -4,6 +4,12 @@
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; cron.codin.gg-metronome/1.0; +https://cron.codin.gg)'
 
+// Cloudflare Workers (`workerd`) throws `TypeError: Illegal invocation` if `globalThis.fetch`
+// is detached from `globalThis` via a bare default parameter reference.
+function defaultFetch (url, init) {
+  return globalThis.fetch(url, init)
+}
+
 // RFC 5208 AlgorithmIdentifier for rsaEncryption (1.2.840.113549.1.1.1) + version 0
 const PKCS8_RSA_HEADER = new Uint8Array([
   0x02, 0x01, 0x00,
@@ -75,7 +81,7 @@ export async function mintWorkerInstallationToken ({
   privateKeyPem,
   owner,
   repo,
-  fetchImpl = globalThis.fetch,
+  fetchImpl = defaultFetch,
   nowEpochSec = Math.floor(Date.now() / 1000)
 }) {
   const pkcs8 = pemToPkcs8Der(privateKeyPem)
@@ -135,7 +141,7 @@ export async function mintWorkerInstallationToken ({
   return token
 }
 
-export async function triggerBrainDispatch (env = {}, fetchImpl = globalThis.fetch) {
+export async function triggerBrainDispatch (env = {}, fetchImpl = defaultFetch) {
   const rawOwner = env.GH_OWNER || 'codin-gg'
   const rawRepo = env.GH_REPO || 'cron.codin.gg'
   const rawWorkflow = env.GH_WORKFLOW || 'deploy.yml'

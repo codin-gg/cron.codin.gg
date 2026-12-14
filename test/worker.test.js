@@ -116,10 +116,14 @@ test('triggerBrainDispatch authenticates via WebCrypto GitHub App RS256 (PKCS#1 
   }
 })
 
-test('worker.scheduled wires ctx.waitUntil cleanly', async () => {
+test('worker.scheduled wires ctx.waitUntil cleanly and binds globalThis.fetch for workerd', async () => {
   const origFetch = globalThis.fetch
   let waited = false
-  globalThis.fetch = async url => {
+  // Simulate Cloudflare workerd WebIDL binding check (`this` MUST be `globalThis`)
+  globalThis.fetch = async function workerdStrictFetch (url) {
+    if (this !== globalThis) {
+      throw new TypeError('Illegal invocation: function called with incorrect this reference')
+    }
     if (url.endsWith('/installation')) return { status: 200, async json () { return { id: 1 } } }
     if (url.endsWith('/access_tokens')) return { status: 201, async json () { return { token: 'ghs_tok' } } }
     return { status: 204, async text () { return '' } }
