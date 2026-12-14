@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createEmptyState, hydrateLiveState, normalizeHydratedState } from '../src/state.js'
+import { createEmptyState, detectUnbootstrappedPages, hydrateLiveState, normalizeHydratedState } from '../src/state.js'
 
 test('normalizeHydratedState validates schemaVersion and fills defaults', () => {
   assert.throws(() => normalizeHydratedState(null), /JSON object/)
@@ -38,7 +38,7 @@ test('hydrateLiveState appends cache-buster, handles 404 cold start, retries tra
   // 2. Transient 503 retries once and succeeds on 200
   let attempts = 0
   const sample = createEmptyState(now)
-  sample.etags.yaml['k1'] = '"etag-1"'
+  sample.etags.yaml.k1 = '"etag-1"'
   const hydrated = await hydrateLiveState({
     nowInstant: now,
     sleepFn: async () => {},
@@ -57,6 +57,7 @@ test('hydrateLiveState appends cache-buster, handles 404 cold start, retries tra
     () => hydrateLiveState({
       nowInstant: now,
       allowColdStart: false,
+      env: {},
       sleepFn: async () => {},
       fetchImpl: async () => ({ status: 502 })
     }),
@@ -68,6 +69,7 @@ test('hydrateLiveState appends cache-buster, handles 404 cold start, retries tra
     () => hydrateLiveState({
       nowInstant: now,
       allowColdStart: false,
+      env: {},
       fetchImpl: async () => ({
         status: 200,
         async json () { throw new Error('Unexpected token') }
@@ -84,10 +86,123 @@ test('hydrateLiveState appends cache-buster, handles 404 cold start, retries tra
     sleepFn: async () => {},
     fetchImpl: async () => {
       netCalls++
-      throw new Error('DNS ENOTFOUND')
+      const err = new TypeError('fetch failed')
+      err.cause = { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND cron.codin.gg' }
+      throw err
     }
   })
   assert.equal(netCalls, 2)
   assert.equal(fallback.coldStart, true)
   assert.equal(fallback.reason, 'allow_cold_start_override')
+  assert.match(fallback.warning, /ENOTFOUND/)
+})
+
+test('hydrateLiveState auto-detects first-deploy cold start and pending custom-domain TLS, then fails closed once live', async () => {
+  const now = Temporal.Instant.from('2026-12-14T12:00:00Z')
+
+  assert.equal(await detectUnbootstrappedPages({ githubRepository: '' }), null)
+
+  // Case A: First-ever push (0 github-pages deployments) -> automatic cold start!
+  const firstPush = await hydrateLiveState({
+    nowInstant: now,
+    allowColdStart: false,
+    env: {
+      GITHUB_REPOSITORY: 'codin-gg/cron.codin.gg',
+      GITHUB_TOKEN: 'ghs_actions_tok'
+    },
+    sleepFn: async () => {},
+    fetchImpl: async url => {
+      if (url.startsWith('https://cron.codin.gg/')) {
+        const err = new TypeError('fetch failed')
+        err.cause = { code: 'ERR_TLS_CERT_ALTNAME_INVALID' }
+        throw err
+      }
+      if (url.includes('/deployments?environment=github-pages')) {
+        return { status: 200, async json () { return [] } }
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    }
+  })
+  assert.equal(firstPush.coldStart, true)
+  assert.equal(firstPush.reason, 'no_pages_deployments_yet')
+
+  // Case B: First deployment exists, but Let's Encrypt TLS cert is still pending approval -> automatic cold start!
+  const pendingTls = await hydrateLiveState({
+    nowInstant: now,
+    allowColdStart: false,
+    env: {
+      GITHUB_REPOSITORY: 'codin-gg/cron.codin.gg',
+      GITHUB_TOKEN: 'ghs_actions_tok'
+    },
+    sleepFn: async () => {},
+    fetchImpl: async url => {
+      if (url.startsWith('https://cron.codin.gg/')) {
+        throw new TypeError('fetch failed')
+      }
+      if (url.includes('/deployments?environment=github-pages')) {
+        return { status: 200, async json () { return [{ id: 1 }] } }
+      }
+      if (url.endsWith('/repos/codin-gg/cron.codin.gg/pages')) {
+        return {
+          status: 200,
+          async json () {
+            return {
+              cname: 'cron.codin.gg',
+              https_certificate: { state: 'pending' }
+            }
+          }
+        }
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    }
+  })
+  assert.equal(pendingTls.coldStart, true)
+  assert.equal(pendingTls.reason, 'pages_tls_provisioning')
+
+  // Case C: Pages not enabled yet (404 on /pages) -> cold start
+  const pages404 = await detectUnbootstrappedPages({
+    githubRepository: 'alice/cron.codin.gg',
+    fetchImpl: async url => (
+      url.includes('/deployments')
+        ? { status: 403 }
+        : { status: 404 }
+    )
+  })
+  assert.equal(pages404, 'pages_not_provisioned')
+
+  // Case D: Site IS already deployed AND TLS cert IS approved -> MUST fail closed on network outage!
+  await assert.rejects(
+    () => hydrateLiveState({
+      nowInstant: now,
+      allowColdStart: false,
+      env: {
+        GITHUB_REPOSITORY: 'codin-gg/cron.codin.gg',
+        GITHUB_TOKEN: 'ghs_actions_tok'
+      },
+      sleepFn: async () => {},
+      fetchImpl: async url => {
+        if (url.startsWith('https://cron.codin.gg/')) {
+          const err = new TypeError('fetch failed')
+          err.cause = { code: 'ETIMEDOUT' }
+          throw err
+        }
+        if (url.includes('/deployments?environment=github-pages')) {
+          return { status: 200, async json () { return [{ id: 1 }] } }
+        }
+        if (url.endsWith('/repos/codin-gg/cron.codin.gg/pages')) {
+          return {
+            status: 200,
+            async json () {
+              return {
+                cname: 'cron.codin.gg',
+                https_certificate: { state: 'approved' }
+              }
+            }
+          }
+        }
+        throw new Error(`Unexpected URL: ${url}`)
+      }
+    }),
+    /ETIMEDOUT/
+  )
 })

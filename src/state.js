@@ -4,8 +4,20 @@ import { assertAllowedOrigin, USER_AGENT } from './validate.js'
 export const SCHEMA_VERSION = 1
 export const DEFAULT_LIVE_STATE_URL = 'https://cron.codin.gg/api/v1/state.json'
 
+const REPO_SLUG_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
 function defaultSleep (ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+function formatFetchError (err) {
+  const base = err?.message || 'request failed'
+  const causeCode = err?.cause?.code
+  const causeMsg = err?.cause?.message
+  if (causeCode && causeMsg) return `${base} (${causeCode}: ${causeMsg})`
+  if (causeCode) return `${base} (${causeCode})`
+  if (causeMsg && causeMsg !== base) return `${base} (${causeMsg})`
+  return base
 }
 
 export function createEmptyState (nowInstant = Temporal.Now.instant()) {
@@ -69,6 +81,72 @@ function isRetryableStatus (status) {
   return status === 429 || status === 502 || status === 503 || status === 504
 }
 
+export async function detectUnbootstrappedPages ({
+  githubRepository,
+  githubToken,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 10_000,
+  userAgent = USER_AGENT
+}) {
+  if (typeof githubRepository !== 'string' || !REPO_SLUG_RE.test(githubRepository)) {
+    return null
+  }
+  const [owner, repo] = githubRepository.split('/')
+  const headers = {
+    accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    'user-agent': userAgent
+  }
+  if (typeof githubToken === 'string' && githubToken.trim()) {
+    headers.authorization = `Bearer ${githubToken.trim()}`
+  }
+
+  // 1. Check whether any github-pages deployment has ever been created for this repo
+  const deploymentsUrl = assertAllowedOrigin(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/deployments?environment=github-pages&per_page=1`
+  )
+  try {
+    const depRes = await fetchImpl(deploymentsUrl, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+    if (depRes.status === 200) {
+      const deployments = await depRes.json()
+      if (Array.isArray(deployments) && deployments.length === 0) {
+        return 'no_pages_deployments_yet'
+      }
+    }
+  } catch {
+    // Fall through to /pages check
+  }
+
+  // 2. Check whether Pages is still unprovisioned or custom-domain TLS is pending Let's Encrypt issuance
+  const pagesUrl = assertAllowedOrigin(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pages`
+  )
+  try {
+    const pagesRes = await fetchImpl(pagesUrl, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+    if (pagesRes.status === 404) {
+      return 'pages_not_provisioned'
+    }
+    if (pagesRes.status === 200) {
+      const info = await pagesRes.json()
+      if (info?.cname && info?.https_certificate?.state !== 'approved') {
+        return 'pages_tls_provisioning'
+      }
+    }
+  } catch {
+    // Unable to verify unbootstrapped state; caller will fail closed
+  }
+
+  return null
+}
+
 export async function hydrateLiveState (options = {}) {
   const env = options.env ?? process.env
   const nowInstant = toInstant(options.nowInstant ?? Temporal.Now.instant())
@@ -81,10 +159,12 @@ export async function hydrateLiveState (options = {}) {
   const retryDelayMs = options.retryDelayMs ?? 1500
   const sleepFn = options.sleepFn ?? defaultSleep
   const extraAllowedOrigins = options.extraAllowedOrigins ?? []
+  const userAgent = options.userAgent ?? USER_AGENT
 
   const requestUrl = appendCacheBuster(stateUrl, nowInstant.epochMilliseconds, extraAllowedOrigins)
 
   let lastError = null
+  let hadNetworkFailure = false
   for (let attempt = 1; attempt <= 2; attempt++) {
     let res
     try {
@@ -95,11 +175,12 @@ export async function hydrateLiveState (options = {}) {
           accept: 'application/json',
           'cache-control': 'no-cache, no-store, max-age=0',
           pragma: 'no-cache',
-          'user-agent': options.userAgent ?? USER_AGENT
+          'user-agent': userAgent
         }
       })
     } catch (err) {
-      lastError = new Error(`Live state hydration network error: ${err?.message || 'request failed'}`)
+      hadNetworkFailure = true
+      lastError = new Error(`Live state hydration network error: ${formatFetchError(err)}`)
       if (attempt === 1) {
         await sleepFn(retryDelayMs)
         continue
@@ -146,6 +227,27 @@ export async function hydrateLiveState (options = {}) {
       reason: 'allow_cold_start_override',
       warning: lastError?.message ?? 'Fallback cold start',
       state: createEmptyState(nowInstant)
+    }
+  }
+
+  // Automatic bootstrap detection on first deploy / custom-domain TLS provisioning:
+  // Only permits cold start if GitHub's API confirms 0 prior github-pages deployments
+  // or a custom-domain certificate not yet in "approved" state. Once live, fails closed.
+  if (hadNetworkFailure) {
+    const bootstrapReason = await detectUnbootstrappedPages({
+      githubRepository: options.githubRepository ?? env.GITHUB_REPOSITORY,
+      githubToken: options.githubToken ?? env.GITHUB_TOKEN,
+      fetchImpl,
+      timeoutMs,
+      userAgent
+    })
+    if (bootstrapReason) {
+      return {
+        coldStart: true,
+        reason: bootstrapReason,
+        warning: lastError?.message ?? null,
+        state: createEmptyState(nowInstant)
+      }
     }
   }
 
