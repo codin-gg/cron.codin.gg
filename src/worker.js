@@ -1,8 +1,6 @@
 // Dumb external metronome for cron.codin.gg (Cloudflare Workers Cron Trigger).
-// Supports BOTH:
-//   1. Zero-expiry GitHub App auth (`GH_APP_ID` + `GH_APP_PRIVATE_KEY`, PKCS#1 or PKCS#8 PEM)
-//      via standard WebCrypto (`crypto.subtle`) — zero expiring PATs to rotate.
-//   2. 1-secret PAT fallback (`GH_PAT`) for solo forks without a GitHub App.
+// Mints a 1-repo `actions: write` GitHub App installation token via standard WebCrypto
+// (`crypto.subtle`, supporting both PKCS#1 and PKCS#8 PEM keys) — zero expiring PATs.
 
 const USER_AGENT = 'Mozilla/5.0 (compatible; cron.codin.gg-metronome/1.0; +https://cron.codin.gg)'
 
@@ -143,22 +141,17 @@ export async function triggerBrainDispatch (env = {}, fetchImpl = globalThis.fet
   const rawWorkflow = env.GH_WORKFLOW || 'deploy.yml'
   const ref = env.GH_REF || 'main'
 
-  let bearerToken = ''
-  if (env.GH_APP_ID && env.GH_APP_PRIVATE_KEY) {
-    bearerToken = await mintWorkerInstallationToken({
-      appId: env.GH_APP_ID,
-      privateKeyPem: env.GH_APP_PRIVATE_KEY,
-      owner: rawOwner,
-      repo: rawRepo,
-      fetchImpl
-    })
-  } else if (typeof env.GH_PAT === 'string') {
-    bearerToken = env.GH_PAT.trim()
+  if (!env.GH_APP_ID || !env.GH_APP_PRIVATE_KEY) {
+    throw new Error('Missing GH_APP_ID or GH_APP_PRIVATE_KEY in Worker environment')
   }
 
-  if (!bearerToken) {
-    throw new Error('Missing GH_APP_ID/GH_APP_PRIVATE_KEY or GH_PAT in Worker environment')
-  }
+  const bearerToken = await mintWorkerInstallationToken({
+    appId: env.GH_APP_ID,
+    privateKeyPem: env.GH_APP_PRIVATE_KEY,
+    owner: rawOwner,
+    repo: rawRepo,
+    fetchImpl
+  })
 
   const url = `https://api.github.com/repos/${encodeURIComponent(rawOwner)}/${encodeURIComponent(rawRepo)}/actions/workflows/${encodeURIComponent(rawWorkflow)}/dispatches`
   const res = await fetchImpl(url, {

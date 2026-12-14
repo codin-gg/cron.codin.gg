@@ -71,7 +71,6 @@ export function createAuthProvider (options = {}) {
   const env = options.env ?? process.env
   const appId = (options.appId ?? env.GH_APP_ID ?? '').toString().trim()
   const rawPrivateKey = (options.privateKey ?? env.GH_APP_PRIVATE_KEY ?? '').toString().trim()
-  const pat = (options.pat ?? options.dispatchToken ?? env.GH_PAT ?? '').toString().trim()
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   const timeoutMs = options.timeoutMs ?? 10_000
   const userAgent = options.userAgent ?? USER_AGENT
@@ -84,20 +83,6 @@ export function createAuthProvider (options = {}) {
   }
 
   if (!appId && !rawPrivateKey) {
-    if (pat) {
-      return {
-        mode: 'pat',
-        async getTokenForRepo () {
-          return {
-            ok: true,
-            mode: 'pat',
-            token: pat,
-            installationId: null
-          }
-        }
-      }
-    }
-
     return {
       mode: 'none',
       async getTokenForRepo () {
@@ -105,7 +90,7 @@ export function createAuthProvider (options = {}) {
           ok: false,
           status: null,
           category: 'unconfigured',
-          message: 'No GitHub App credentials (GH_APP_ID/GH_APP_PRIVATE_KEY) or GH_PAT configured'
+          message: 'No GitHub App credentials (GH_APP_ID / GH_APP_PRIVATE_KEY) configured'
         }
       }
     }

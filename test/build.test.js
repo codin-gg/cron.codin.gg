@@ -117,7 +117,12 @@ test('runBuild executes full stateless pipeline, writes all dist/ artifacts, and
       nowInstant: '2026-12-14T08:15:12Z',
       hostSpacingMs: 0,
       sleepFn: async () => {},
-      env: { GH_PAT: 'ghp_test_token' },
+      authProvider: {
+        mode: 'github_app',
+        async getTokenForRepo () {
+          return { ok: true, mode: 'github_app', token: 'ghs_test_token', installationId: 1 }
+        }
+      },
       fetchImpl: async (url, init) => {
         if (url.startsWith('https://cron.codin.gg/api/v1/state.json')) {
           return mockResponse(404)
@@ -188,7 +193,12 @@ test('runBuild executes full stateless pipeline, writes all dist/ artifacts, and
       nowInstant: '2026-12-14T08:20:10Z',
       hostSpacingMs: 0,
       sleepFn: async () => {},
-      env: { GH_PAT: 'ghp_test_token' },
+      authProvider: {
+        mode: 'github_app',
+        async getTokenForRepo () {
+          return { ok: true, mode: 'github_app', token: 'ghs_test_token', installationId: 1 }
+        }
+      },
       fetchImpl: async (url, init) => {
         if (url.startsWith('https://cron.codin.gg/api/v1/state.json')) {
           return mockResponse(200, hydratedStateJson)

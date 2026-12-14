@@ -61,21 +61,11 @@ test('createAppJwt signs valid RS256 JWTs with both PKCS#1 and PKCS#8 PEM keys',
   assert.throws(() => createAppJwt({ appId: '', privateKeyPem: pkcs1Pair.privateKey }), /must be non-empty/)
 })
 
-test('createAuthProvider supports PAT fallback, none mode, and rejects partial App config', async () => {
+test('createAuthProvider handles unconfigured none mode and rejects partial App config', async () => {
   assert.throws(
     () => createAuthProvider({ env: { GH_APP_ID: '123' } }),
     /must be provided together/
   )
-
-  const patAuth = createAuthProvider({ env: { GH_PAT: 'ghp_solo_fork_token' } })
-  assert.equal(patAuth.mode, 'pat')
-  const patRes = await patAuth.getTokenForRepo({ owner: 'alice', repo: 'demo' })
-  assert.deepEqual(patRes, {
-    ok: true,
-    mode: 'pat',
-    token: 'ghp_solo_fork_token',
-    installationId: null
-  })
 
   const noneAuth = createAuthProvider({ env: {} })
   assert.equal(noneAuth.mode, 'none')
