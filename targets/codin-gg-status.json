@@ -7,7 +7,7 @@
   "workflows": [
     {
       "workflow": "cd.yml",
-      "cron": "*/10 * * * *",
+      "cron": "*/15 * * * *",
       "syncFromYamlComment": true
     }
   ],
