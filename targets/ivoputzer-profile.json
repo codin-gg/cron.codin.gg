@@ -6,8 +6,8 @@
   "description": "Nightly self-computed profile badge telemetry",
   "workflows": [
     {
-      "workflow": "cron.yml",
-      "cron": "17 3 * * *",
+      "workflow": "stats.yml",
+      "cron": "20 4 * * *",
       "syncFromYamlComment": true
     }
   ],

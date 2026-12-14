@@ -3,7 +3,7 @@
   "owner": "codin-gg",
   "repo": "status.codin.gg",
   "branch": "main",
-  "description": "Multi-protocol uptime monitor (HTTPS, TLS, TCP, WebSocket, DNS, STUN) and Atom incident syndicator",
+  "description": "Multi-protocol uptime monitor (HTTPS, TLS, TCP, WebSocket, DNS, STUN) and atom incident syndicator",
   "workflows": [
     {
       "workflow": "cd.yml",

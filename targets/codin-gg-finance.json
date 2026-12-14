@@ -3,13 +3,12 @@
   "owner": "codin-gg",
   "repo": "finance.codin.gg",
   "branch": "main",
-  "description": "Self-hydrating market data and interval telemetry pipeline",
+  "description": "Self-hydrating crypto-market data",
   "workflows": [
     {
-      "workflow": "deploy.yml",
-      "cron": "0 * * * *",
-      "syncFromYamlComment": true,
-      "inputs": {}
+      "workflow": "cd.yml",
+      "cron": "1 0 * * *",
+      "syncFromYamlComment": true
     }
   ],
   "active": true
