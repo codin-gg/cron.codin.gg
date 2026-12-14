@@ -1,7 +1,7 @@
-[![CI](https://img.shields.io/github/actions/workflow/status/codin-gg/cron.codin.gg/deploy.yml?style=for-the-badge&colorB=44CC11)](https://github.com/codin-gg/cron.codin.gg/actions/workflows/deploy.yml) [![Dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=for-the-badge&colorB=44CC11)](https://github.com/codin-gg/cron.codin.gg/blob/main/package.json) [![Linter](https://img.shields.io/badge/coding%20style-neostandard-brightgreen.svg?style=for-the-badge)](https://github.com/neostandard/neostandard)
-[![node](https://img.shields.io/badge/node-26%2B-blue.svg?style=for-the-badge)](https://nodejs.org/docs) [![npm](https://img.shields.io/badge/npm-11%2B-blue.svg?style=for-the-badge)](https://docs.npmjs.com) [![license](https://img.shields.io/badge/license-0BSD-blue.svg?style=for-the-badge&colorB=007EC6)](https://spdx.org/licenses/0BSD.html)
+# `cron`.codin.gg
 
-# `cron.codin.gg`
+[![CI](https://img.shields.io/github/actions/workflow/status/codin-gg/cron.codin.gg/deploy.yml?style=flat-square&colorB=44CC11)](https://github.com/codin-gg/cron.codin.gg/actions/workflows/deploy.yml) [![Dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](https://github.com/codin-gg/cron.codin.gg/blob/main/package.json) [![Linter](https://img.shields.io/badge/coding%20style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
+[![node](https://img.shields.io/badge/node-26%2B-blue.svg?style=flat-square)](https://nodejs.org/docs) [![npm](https://img.shields.io/badge/npm-11%2B-blue.svg?style=flat-square)](https://docs.npmjs.com) [![license](https://img.shields.io/badge/license-0BSD-blue.svg?style=flat-square&colorB=007EC6)](https://spdx.org/licenses/0BSD.html)
 
 > *Colloquially known as `fuck-github-scheduler.codin.gg`.*
 > Stateless, Git-governed `workflow_dispatch` cron scheduler, public lateness telemetry registry, and forkable hub-and-spoke ticker for GitHub Actions.
